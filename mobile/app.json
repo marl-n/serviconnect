@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "ServiConnect",
-    "slug": "serviconnect",
+    "slug": "serviconnect-mobile",
     "scheme": "serviconnect",
     "android": {
       "package": "com.loca.serviconnect"
