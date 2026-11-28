@@ -168,11 +168,12 @@ The code is done: the backend sends every in-app notification as a phone push th
 Expo relays Android pushes through Firebase Cloud Messaging, so the app needs a Firebase project.
 
 1. In the [Firebase console](https://console.firebase.google.com), create a project and add an Android app with the package name `com.loca.serviconnect` (from `mobile/app.json`).
-2. Download `google-services.json` into `mobile/`, and point the app at it in `mobile/app.json`:
-   ```json
-   "android": { "package": "com.loca.serviconnect", "googleServicesFile": "./google-services.json" }
+2. Download `google-services.json` into `mobile/`. It is gitignored, because it contains a Google API key that GitHub's secret scanning flags. `mobile/app.config.js` points the app at it locally, and EAS builds read it from a file variable. Upload it once:
+   ```bash
+   cd mobile
+   eas env:create --name GOOGLE_SERVICES_JSON --type file --value ./google-services.json --visibility secret --environment preview --environment production
    ```
-   This file holds project identifiers, not secrets, so it can be committed. To keep it out of git instead, upload it as an EAS file environment variable and reference that variable from an `app.config.js`.
+   Optionally, restrict that key in Google Cloud Console → APIs & Services → Credentials to the Android app `com.loca.serviconnect` and the build's SHA-1 fingerprint (`eas credentials` shows the fingerprint).
 3. In Firebase, go to **Project settings → Service accounts → Generate new private key**. This JSON **is** a secret: never commit it (`.gitignore` blocks the default `*firebase-adminsdk*.json` name). Upload it to EAS with `eas credentials` → Android → production → Google Service Account → **FCM V1**, then delete the local copy.
 
 ### 2. iOS (not configured yet)
