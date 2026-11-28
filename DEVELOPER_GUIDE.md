@@ -159,6 +159,57 @@ const presignedUrl = await getSignedUrl(s3Client, command, { expiresIn: 300 });
 
 ---
 
+## Push notifications setup
+
+The code is done: the backend sends every in-app notification as a phone push through Expo's push service (`backend/src/notifications/push.service.ts`), and the app registers the device after sign-in (`mobile/src/services/push.ts`). Before a push reaches a real phone, finish the steps below.
+
+### 1. Firebase (Android)
+
+Expo relays Android pushes through Firebase Cloud Messaging, so the app needs a Firebase project.
+
+1. In the [Firebase console](https://console.firebase.google.com), create a project and add an Android app with the package name `com.loca.serviconnect` (from `mobile/app.json`).
+2. Download `google-services.json` into `mobile/`, and point the app at it in `mobile/app.json`:
+   ```json
+   "android": { "package": "com.loca.serviconnect", "googleServicesFile": "./google-services.json" }
+   ```
+   This file holds project identifiers, not secrets, so it can be committed. To keep it out of git instead, upload it as an EAS file environment variable and reference that variable from an `app.config.js`.
+3. In Firebase, go to **Project settings → Service accounts → Generate new private key**. This JSON **is** a secret: never commit it (`.gitignore` blocks the default `*firebase-adminsdk*.json` name). Upload it to EAS with `eas credentials` → Android → production → Google Service Account → **FCM V1**, then delete the local copy.
+
+### 2. iOS (not configured yet)
+
+iOS needs a paid Apple Developer account, an `ios.bundleIdentifier` in `mobile/app.json`, and an APNs key. `eas credentials` creates the key when you run an iOS build.
+
+### 3. Backend
+
+- Nothing is required: pushes go to `https://exp.host/--/api/v2/push/send`, which accepts requests without a key.
+- Optional: turn on **Enhanced push security** in the Expo dashboard and set `EXPO_ACCESS_TOKEN` in `backend/.env`, so only your backend can send to your app's tokens.
+- The server must be able to make outbound HTTPS requests to `exp.host`.
+
+### 4. Build the app for a physical device
+
+- **Expo Go cannot test push.** Android Expo Go has no remote push since SDK 53, so the app skips registration there (it logs `[push] skipped`). iOS Expo Go is unreliable for it as well.
+- Push does not work on emulators without Google Play services, or on the iOS simulator. Use a real phone.
+- Build an installable APK with `cd mobile && eas build --profile preview -p android`, then install it from the link EAS gives you. The `development` profile also needs `expo-dev-client`, which is not installed.
+- Set `EXPO_PUBLIC_API_URL` in the EAS environment for the `preview` profile (`.env` is not uploaded). The phone has to reach that URL. Release builds block plain `http://` by default, so use an HTTPS address, such as a tunnel to your local backend or a deployed server.
+
+### 5. Test on the phone
+
+Use two accounts: a customer, and a business set up for the right sub-category and town. A second phone, or requests sent through Swagger, can play the customer.
+
+1. Sign in as the business. Accept the permission prompt, then check that a `PushToken` row appears for that user.
+2. Create a matching service request as the customer. The business should get a **New lead** push with the app in the foreground (shown as a banner, and the feed reloads), in the background, and with the app closed.
+3. Tap the push. The app should open straight to that lead, including when the tap launches the app from closed.
+4. Unlock and quote as the business. The customer's phone should get **… is interested** and then a new-quote push, and tapping either opens **My Quotes**.
+5. Accept the quote. The business should get **Your quote was accepted**, and any other quoting businesses should get **Quote not selected**.
+6. Log out on the business phone. Its `PushToken` row should disappear, and no more pushes should arrive.
+7. Uninstall the app and trigger another lead. The backend logs nothing fatal, and after Expo reports `DeviceNotRegistered` the stale token is deleted.
+
+If nothing arrives, check the backend log for `[PushService]` warnings, and use [expo.dev/notifications](https://expo.dev/notifications) to send a test push straight to the device's token.
+
+**Not built yet:** the backend does not check Expo's delivery receipts, so failures that FCM or APNs report after Expo accepts a push are not logged.
+
+---
+
 ## Modules still to build (Phase 2)
 
 | Module | File location | Description |
@@ -168,7 +219,6 @@ const presignedUrl = await getSignedUrl(s3Client, command, { expiresIn: 300 });
 | Messaging | `backend/src/messages/` | In-app message thread per lead |
 | Subscriptions | `backend/src/subscriptions/` | Stripe checkout + webhook handler |
 | Ads | `backend/src/ads/` | Boost budget management + daily reset cron |
-| Notifications | Firebase FCM integration | Push notifications for new leads |
 
 ---
 

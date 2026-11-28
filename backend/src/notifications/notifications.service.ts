@@ -1,5 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { PushService } from './push.service';
 
 export type NotificationType = 'NEW_LEAD' | 'LEAD_UNLOCKED' | 'NEW_QUOTE' | 'QUOTE_ACCEPTED' | 'QUOTE_DECLINED';
 
@@ -12,13 +13,13 @@ export interface NotificationInput {
 }
 
 /**
- * In-app notifications. Sending never throws: a failed notification must not
- * fail the matching, unlock or quote that triggered it.
+ * In-app notifications, mirrored to phone push. Sending never throws: a failed
+ * notification must not fail the matching, unlock or quote that triggered it.
  */
 @Injectable()
 export class NotificationsService {
   private readonly log = new Logger(NotificationsService.name);
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService, @Optional() private push?: PushService) {}
 
   async send(items: NotificationInput[]) {
     if (items.length === 0) return;
@@ -29,6 +30,8 @@ export class NotificationsService {
     } catch (err) {
       this.log.error(`Could not store ${items.length} notification(s): ${(err as Error).message}`);
     }
+    // Not awaited: the Expo round trip must not slow down the unlock or quote that triggered it.
+    void this.push?.sendToUsers(items);
   }
 
   async list(userId: string) {

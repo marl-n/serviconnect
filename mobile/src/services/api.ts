@@ -152,6 +152,9 @@ export const notificationsApi = {
   unreadCount: () => api.get('/notifications/unread-count'),
   markRead: (id: string) => api.post(`/notifications/${id}/read`),
   markAllRead: () => api.post('/notifications/read'),
+  registerPushToken: (token: string, platform: string) =>
+    api.post('/notifications/push-token', { token, platform }),
+  removePushToken: (token: string) => api.delete('/notifications/push-token', { data: { token } }),
 };
 
 export const savedApi = {

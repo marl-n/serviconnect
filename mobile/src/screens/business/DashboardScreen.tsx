@@ -12,6 +12,11 @@ import NotificationsScreen, { UnreadBadge, useUnreadCount } from '../Notificatio
 interface Props {
   onViewLead: (leadId: string) => void;
   onLogout: () => void;
+  /** Lead to open straight away, e.g. after tapping a push. */
+  openLeadId?: string | null;
+  onLeadOpened?: () => void;
+  /** Changes when a push arrives, to reload the feed and unread count. */
+  refreshKey?: number;
 }
 
 const statusColors: Record<string, { bg: string; text: string }> = {
@@ -23,7 +28,7 @@ const statusColors: Record<string, { bg: string; text: string }> = {
   REJECTED:  { bg: '#FEF2F2', text: '#991B1B' },
 };
 
-export default function DashboardScreen({ onViewLead, onLogout }: Props) {
+export default function DashboardScreen({ onViewLead, onLogout, openLeadId, onLeadOpened, refreshKey }: Props) {
   const [business, setBusiness] = useState<any>(null);
   const [stats, setStats] = useState<any>(null);
   const [leads, setLeads] = useState<any[]>([]);
@@ -64,6 +69,18 @@ export default function DashboardScreen({ onViewLead, onLogout }: Props) {
   }, []);
 
   useEffect(() => { load(); }, []);
+
+  useEffect(() => {
+    if (refreshKey) { load(); refreshUnread(); }
+  }, [refreshKey]);
+
+  useEffect(() => {
+    if (!openLeadId) return;
+    setShowNotifications(false);
+    setShowSettings(false);
+    setSelectedLeadId(openLeadId);
+    onLeadOpened?.();
+  }, [openLeadId]);
 
   const onRefresh = () => { setRefreshing(true); load(); refreshUnread(); };
 
