@@ -14,6 +14,7 @@ import SavedScreen from '../src/screens/customer/SavedScreen';
 import NewServiceRequestScreen from '../src/screens/customer/NewServiceRequestScreen';
 import NotificationsScreen, { UnreadBadge, useUnreadCount } from '../src/screens/NotificationsScreen';
 import { usePushNotifications, unregisterPush } from '../src/services/push';
+import { useHardwareBack } from '../src/hooks/useHardwareBack';
 
 type Tab = 'search' | 'request' | 'profile' | 'quotes' | 'saved' | 'alerts';
 
@@ -126,6 +127,8 @@ function CustomerTabs({ user, activeTab, setActiveTab, logout, refreshKey }: {
 }) {
   const { unread, refresh } = useUnreadCount();
   useEffect(() => { refresh(); }, [activeTab, refreshKey]);
+  // Back from any other tab returns to Search; from Search it closes the app.
+  useHardwareBack(() => (activeTab !== 'search' ? setActiveTab('search') : false));
 
   const tabs: { key: Tab; label: string; icon: string }[] = [
     { key: 'search', label: 'Search', icon: 'search' },

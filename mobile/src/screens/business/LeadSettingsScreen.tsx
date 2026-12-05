@@ -6,6 +6,7 @@ import {
 import { FontAwesome } from '@expo/vector-icons';
 import { businessApi, locationsApi } from '../../services/api';
 import { Province, SubCategory } from '../../types';
+import { useHardwareBack } from '../../hooks/useHardwareBack';
 
 interface Props {
   business: { id: string; categoryId: string; category?: { name: string } };
@@ -22,6 +23,8 @@ type AreaTown = { id: string; name: string; province?: { name: string } };
  * for matching; suburbs are never used.
  */
 export default function LeadSettingsScreen({ business, firstRun, onDone }: Props) {
+  // On first run there is no earlier screen to return to.
+  useHardwareBack(() => (firstRun ? false : onDone()));
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [subCategories, setSubCategories] = useState<SubCategory[]>([]);

@@ -7,6 +7,7 @@ import { businessApi, reviewsApi } from '../../services/api';
 import RequestQuoteScreen from './RequestQuoteScreen';
 import { savedApi } from '../../services/api';
 import FontAwesome from '@expo/vector-icons/build/FontAwesome';
+import { useHardwareBack } from '../../hooks/useHardwareBack';
 
 interface Props {
   slug: string;
@@ -20,6 +21,7 @@ export default function BusinessProfileScreen({ slug, onBack, onRequestQuote }: 
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'about' | 'reviews'>('about');
   const [showQuote, setShowQuote] = useState(false);
+  useHardwareBack(onBack);
   const [quoteBusinessId, setQuoteBusinessId] = useState('');
   const [quoteBusinessName, setQuoteBusinessName] = useState('');
   const [isSaved, setIsSaved] = useState(false);

@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import { FontAwesome } from '@expo/vector-icons';
 import { reviewsApi } from '../../services/api';
+import { useHardwareBack } from '../../hooks/useHardwareBack';
 
 interface Props {
   businessId: string;
@@ -14,6 +15,7 @@ interface Props {
 }
 
 export default function ReviewFormScreen({ businessId, businessName, onBack, onSuccess }: Props) {
+  useHardwareBack(onBack);
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
   const [loading, setLoading] = useState(false);

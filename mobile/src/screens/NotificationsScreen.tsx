@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, FlatList, StyleSheet, ActivityIndicator, RefreshControl } from 'react-native';
 import { FontAwesome } from '@expo/vector-icons';
 import { notificationsApi } from '../services/api';
+import { useHardwareBack } from '../hooks/useHardwareBack';
 
 export interface AppNotification {
   id: string;
@@ -51,6 +52,7 @@ interface Props {
 }
 
 export default function NotificationsScreen({ onBack, onOpen }: Props) {
+  useHardwareBack(onBack ? () => onBack() : () => false);
   const [items, setItems] = useState<AppNotification[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);

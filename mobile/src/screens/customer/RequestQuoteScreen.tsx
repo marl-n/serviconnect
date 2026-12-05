@@ -4,6 +4,7 @@ import {
   StyleSheet, ScrollView, Alert, ActivityIndicator
 } from 'react-native';
 import { leadsApi } from '../../services/api';
+import { useHardwareBack } from '../../hooks/useHardwareBack';
 
 interface Props {
   businessId: string;
@@ -13,6 +14,7 @@ interface Props {
 }
 
 export default function RequestQuoteScreen({ businessId, businessName, onBack, onSuccess }: Props) {
+  useHardwareBack(onBack);
   const [message, setMessage] = useState('');
   const [jobAddress, setJobAddress] = useState('');
   const [budget, setBudget] = useState('');
