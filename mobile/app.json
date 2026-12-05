@@ -2,9 +2,13 @@
   "expo": {
     "name": "ServiConnect",
     "slug": "serviconnect-mobile",
+    "version": "1.0.0",
     "scheme": "serviconnect",
     "android": {
-      "package": "com.loca.serviconnect"
+      "package": "com.loca.serviconnect",
+      "runtimeVersion": {
+        "policy": "appVersion"
+      }
     },
     "plugins": [
       "expo-router",
@@ -16,6 +20,9 @@
       "eas": {
         "projectId": "811e7453-5df8-4fc6-ac1b-bba517bad881"
       }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/811e7453-5df8-4fc6-ac1b-bba517bad881"
     }
   }
 }

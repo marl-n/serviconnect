@@ -211,6 +211,27 @@ If nothing arrives, check the backend log for `[PushService]` warnings, and use 
 
 ---
 
+## Shipping app changes without a rebuild (OTA updates)
+
+Builds made after the EAS Update setup check for a newer JavaScript bundle each time they start. The phone downloads the update on launch and applies it on the next launch, so close and reopen the app twice to see it.
+
+**Publish an update** (screen, logic or style changes):
+```bash
+cd mobile
+npx eas-cli update --channel preview --environment preview --message "Fix back button on lead detail"
+```
+- `--channel preview` reaches APKs built with the `preview` profile.
+- `--environment preview` is required. `EXPO_PUBLIC_API_URL` is baked into the update when it is published, so without this flag the local `mobile/.env` address ships to the phones and they lose the backend.
+
+**When you need a new build instead:**
+- you add or upgrade a package with native code (`npx expo install` of an `expo-*` or `react-native-*` module)
+- you change config plugins, permissions or anything else in `app.json` beyond JavaScript
+- in those cases, bump `version` in `mobile/app.json` (e.g. `1.0.0` → `1.1.0`) and run `eas build`. The runtime version follows `version`, so updates for the new version only reach builds that have the matching native code, and older installs keep their last compatible update.
+
+**Undo a bad update:** run `npx eas-cli update:rollback` and choose the update to roll back, or publish a fixed update on top of it.
+
+---
+
 ## Modules still to build (Phase 2)
 
 | Module | File location | Description |
