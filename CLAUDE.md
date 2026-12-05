@@ -39,7 +39,8 @@ None of the packages has a linter configured, and only the backend has tests.
 - **Auth:** OTP phone login (`/auth/otp/send` → `/auth/otp/verify` → JWT). With `NODE_ENV=development`, OTP codes go to the server console instead of Twilio. No guard is registered globally. Each protected route opts in with `@UseGuards(JwtAuthGuard, RolesGuard)` plus `@Roles(...)`, and reads the user via `@CurrentUser()` from `src/common/decorators`. The roles are `UserRole` in the Prisma schema (CUSTOMER / BUSINESS / ADMIN).
 - **Data access:** every module goes through `PrismaService` from `src/common/prisma`. The full domain model lives in `prisma/schema.prisma`, and changes to it need a new migration (`npx prisma migrate dev --name <name>`).
 - **Uploads:** `POST /uploads/images` stores images on local disk in `backend/uploads/` (gitignored), served at `/uploads/<file>` outside the `api/v1` prefix. This is MVP storage; move to S3 before running more than one instance.
-- **Stub modules:** `AdminModule` is an empty placeholder. Stripe subscriptions, messaging, ads and notifications are planned (see `DEVELOPER_GUIDE.md`) but have not been built.
+- **Notifications** (`notifications/`): in-app only. `NotificationsService.send` never throws, so a failed notification can't fail the action that triggered it. Matching sends NEW_LEAD (only for newly created leads). Unlocking sends LEAD_UNLOCKED, quoting sends NEW_QUOTE, and accepting sends QUOTE_ACCEPTED and QUOTE_DECLINED. Every stored notification is also sent as a phone push by `PushService` through Expo's push API (`https://exp.host/--/api/v2/push/send`, plain `fetch`, optional `EXPO_ACCESS_TOKEN`). That send is not awaited and never throws, and tokens Expo reports as `DeviceNotRegistered` are deleted. Devices register through `POST/DELETE /notifications/push-token` into `PushToken`. The mobile app still polls `/notifications/unread-count` every 30 s as a fallback.
+- **Stub modules:** `AdminModule` is an empty placeholder. Stripe subscriptions, messaging and ads are planned (see `DEVELOPER_GUIDE.md`) but have not been built.
 
 ### Two lead flows (important)
 
@@ -66,8 +67,7 @@ Keep that pattern for any new credit operation. `credits.service.spec.ts` uses a
 
 ## Mobile architecture
 
-- Despite `expo-router` being the entry point, there is only one route, `app/index.tsx`. It loads the token from AsyncStorage (`sc_token`) and calls `/auth/me`, then switches between login, business onboarding/dashboard (for the BUSINESS role) and the customer tabs, which are driven by local `activeTab` state. Screens live in `src/screens/{auth,customer,business}`.
-- All API calls go through `src/services/api.ts` (axios plus a bearer-token interceptor). The base URL comes from `EXPO_PUBLIC_API_URL` in `mobile/.env`, which must be set or the app throws at startup. It can be written with or without `/api/v1`, since the client appends the path only when it's missing. Expo inlines the value at bundle time, so restart with `npx expo start --clear` after changing it. EAS builds need the variable set in the EAS environment because `.env` is gitignored.
+See `mobile/CLAUDE.md` (loads when working under `mobile/`).
 
 ## Conventions
 

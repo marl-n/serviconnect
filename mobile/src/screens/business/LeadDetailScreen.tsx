@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import { FontAwesome } from '@expo/vector-icons';
 import { leadsApi, creditsApi, categoryQuestionsApi, fileUrl } from '../../services/api';
+import { useHardwareBack } from '../../hooks/useHardwareBack';
 
 /** Renders a stored answer value for display. */
 const showAnswer = (v: unknown) =>
@@ -26,6 +27,7 @@ export default function LeadDetailScreen({ leadId, onBack, onQuoteSent }: Props)
   const [lead, setLead] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [showQuoteForm, setShowQuoteForm] = useState(false);
+  useHardwareBack(() => { if (showQuoteForm) setShowQuoteForm(false); else onBack(); });
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);

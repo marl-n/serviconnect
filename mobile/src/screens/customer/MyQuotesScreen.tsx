@@ -16,6 +16,7 @@ import { leadsApi, serviceRequestsApi } from '../../services/api';
 import { Lead, LeadStatus, ServiceRequest } from '../../types';
 import BusinessProfileScreen from './BusinessProfileScreen';
 import ReviewFormScreen from './ReviewFormScreen';
+import { useHardwareBack } from '../../hooks/useHardwareBack';
 
 interface Props {
   onViewBusiness?: (slug: string) => void;
@@ -514,6 +515,8 @@ export default function MyQuotesScreen({ onViewBusiness }: Props) {
   const [reviewTarget, setReviewTarget] = useState<{ businessId: string; businessName: string } | null>(null);
   const [requests, setRequests] = useState<ServiceRequest[]>([]);
   const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
+  // Back first leaves the selected request, then falls through to the tabs.
+  useHardwareBack(() => (selectedRequestId ? setSelectedRequestId(null) : false));
 
   const load = useCallback(async (isRefresh = false) => {
     if (!isRefresh) setLoading(true);

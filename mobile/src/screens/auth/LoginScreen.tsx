@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import { FontAwesome } from '@expo/vector-icons';
 import { authApi, saveToken } from '../../services/api';
+import { useHardwareBack } from '../../hooks/useHardwareBack';
 
 interface Props {
   onLoginSuccess: (user: any) => void;
@@ -16,6 +17,11 @@ export default function LoginScreen({ onLoginSuccess }: Props) {
   const [name, setName] = useState('');
   const [role, setRole] = useState<'CUSTOMER' | 'BUSINESS' | null>(null);
   const [step, setStep] = useState<'role' | 'phone' | 'otp'>('role');
+  useHardwareBack(() => {
+    if (step === 'otp') setStep('phone');
+    else if (step === 'phone') setStep('role');
+    else return false;
+  });
   const [loading, setLoading] = useState(false);
 
   const sendOtp = async () => {

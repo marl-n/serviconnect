@@ -7,10 +7,16 @@ import { FontAwesome } from '@expo/vector-icons';
 import { businessApi, leadsApi, creditsApi } from '../../services/api';
 import LeadDetailScreen from './LeadDetailScreen';
 import LeadSettingsScreen from './LeadSettingsScreen';
+import NotificationsScreen, { UnreadBadge, useUnreadCount } from '../NotificationsScreen';
 
 interface Props {
   onViewLead: (leadId: string) => void;
   onLogout: () => void;
+  /** Lead to open straight away, e.g. after tapping a push. */
+  openLeadId?: string | null;
+  onLeadOpened?: () => void;
+  /** Changes when a push arrives, to reload the feed and unread count. */
+  refreshKey?: number;
 }
 
 const statusColors: Record<string, { bg: string; text: string }> = {
@@ -22,7 +28,7 @@ const statusColors: Record<string, { bg: string; text: string }> = {
   REJECTED:  { bg: '#FEF2F2', text: '#991B1B' },
 };
 
-export default function DashboardScreen({ onViewLead, onLogout }: Props) {
+export default function DashboardScreen({ onViewLead, onLogout, openLeadId, onLeadOpened, refreshKey }: Props) {
   const [business, setBusiness] = useState<any>(null);
   const [stats, setStats] = useState<any>(null);
   const [leads, setLeads] = useState<any[]>([]);
@@ -33,6 +39,8 @@ export default function DashboardScreen({ onViewLead, onLogout }: Props) {
   const [balance, setBalance] = useState<number | null>(null);
   const [setupMissing, setSetupMissing] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const { unread, refresh: refreshUnread } = useUnreadCount();
 
   const load = useCallback(async () => {
     try {
@@ -62,7 +70,19 @@ export default function DashboardScreen({ onViewLead, onLogout }: Props) {
 
   useEffect(() => { load(); }, []);
 
-  const onRefresh = () => { setRefreshing(true); load(); };
+  useEffect(() => {
+    if (refreshKey) { load(); refreshUnread(); }
+  }, [refreshKey]);
+
+  useEffect(() => {
+    if (!openLeadId) return;
+    setShowNotifications(false);
+    setShowSettings(false);
+    setSelectedLeadId(openLeadId);
+    onLeadOpened?.();
+  }, [openLeadId]);
+
+  const onRefresh = () => { setRefreshing(true); load(); refreshUnread(); };
 
   const filteredLeads = activeFilter === 'ALL'
     ? leads
@@ -72,6 +92,19 @@ export default function DashboardScreen({ onViewLead, onLogout }: Props) {
     const d = new Date(dateStr);
     return d.toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   };
+
+  if (showNotifications) {
+    return (
+      <NotificationsScreen
+        onBack={() => { setShowNotifications(false); refreshUnread(); load(); }}
+        onOpen={n => {
+          setShowNotifications(false);
+          refreshUnread();
+          if (n.data?.leadId) setSelectedLeadId(n.data.leadId);
+        }}
+      />
+    );
+  }
 
   if (showSettings && business) {
     return <LeadSettingsScreen business={business} onDone={() => { setShowSettings(false); load(); }} />;
@@ -127,6 +160,10 @@ export default function DashboardScreen({ onViewLead, onLogout }: Props) {
               <Text style={s.notifText}>{newLeadsCount}</Text>
             </View>
           )}
+          <TouchableOpacity onPress={() => setShowNotifications(true)} style={s.logoutBtn}>
+            <FontAwesome name="bell" size={14} color="rgba(255,255,255,0.8)" />
+            <UnreadBadge count={unread} />
+          </TouchableOpacity>
           <TouchableOpacity onPress={() => setShowSettings(true)} style={s.logoutBtn}>
             <FontAwesome name="sliders" size={14} color="rgba(255,255,255,0.8)" />
           </TouchableOpacity>

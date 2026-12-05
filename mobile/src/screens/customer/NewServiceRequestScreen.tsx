@@ -8,6 +8,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { searchApi, businessApi, categoryQuestionsApi, serviceRequestsApi, uploadsApi } from '../../services/api';
 import { Category, SubCategory, CategoryQuestion, JobLocation } from '../../types';
 import LocationPicker from '../../components/LocationPicker';
+import { useHardwareBack } from '../../hooks/useHardwareBack';
 
 interface Props {
   onBack?: () => void;
@@ -155,6 +156,13 @@ export default function NewServiceRequestScreen({ onBack, onSuccess }: Props) {
     }
     setStep(step - 1);
   };
+
+  // Same as the on-screen back buttons: one question back while answering, else one step back.
+  useHardwareBack(() => {
+    if (step === 3 && questions.length > 0) return questionBack();
+    if (step === 1 && !onBack) return false;
+    goBack();
+  });
 
   const setAnswer = (key: string, value: unknown) => {
     setAnswers(prev => ({ ...prev, [key]: value }));

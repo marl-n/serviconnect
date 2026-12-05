@@ -6,3 +6,7 @@ dist/
 .pnpm-store/
 # Locally stored uploads (MVP image storage)
 backend/uploads/
+# Firebase service account keys (upload to EAS, never commit)
+*firebase-adminsdk*.json
+# Firebase Android client config (local copy; EAS reads the GOOGLE_SERVICES_JSON file variable)
+mobile/google-services.json

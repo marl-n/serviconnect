@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import { FontAwesome } from '@expo/vector-icons';
 import { businessApi, searchApi } from '../../services/api';
+import { useHardwareBack } from '../../hooks/useHardwareBack';
 
 interface Props {
   onComplete: (business: any) => void;
@@ -12,6 +13,7 @@ interface Props {
 
 export default function OnboardingScreen({ onComplete }: Props) {
   const [step, setStep] = useState(1);
+  useHardwareBack(() => (step > 1 ? setStep(step - 1) : false));
   const [loading, setLoading] = useState(false);
   const [categories, setCategories] = useState<any[]>([]);
   const [categoriesLoaded, setCategoriesLoaded] = useState(false);

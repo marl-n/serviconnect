@@ -12,8 +12,11 @@ import LeadSettingsScreen from '../src/screens/business/LeadSettingsScreen';
 import MyQuotesScreen from '../src/screens/customer/MyQuotesScreen';
 import SavedScreen from '../src/screens/customer/SavedScreen';
 import NewServiceRequestScreen from '../src/screens/customer/NewServiceRequestScreen';
+import NotificationsScreen, { UnreadBadge, useUnreadCount } from '../src/screens/NotificationsScreen';
+import { usePushNotifications, unregisterPush } from '../src/services/push';
+import { useHardwareBack } from '../src/hooks/useHardwareBack';
 
-type Tab = 'search' | 'request' | 'profile' | 'quotes' | 'saved';
+type Tab = 'search' | 'request' | 'profile' | 'quotes' | 'saved' | 'alerts';
 
 interface AppState {
   user: any;
@@ -25,6 +28,18 @@ export default function Index() {
   const [checking, setChecking] = useState(true);
   const [activeTab, setActiveTab] = useState<Tab>('search');
   const [needsLeadSetup, setNeedsLeadSetup] = useState(false);
+  // Lead to open after a business taps a push, and a counter bumped when a push arrives in the foreground.
+  const [pushLeadId, setPushLeadId] = useState<string | null>(null);
+  const [pushTick, setPushTick] = useState(0);
+
+  usePushNotifications(!!appState, {
+    onReceive: () => setPushTick(t => t + 1),
+    onTap: data => {
+      setPushTick(t => t + 1);
+      if (appState?.user?.role === 'BUSINESS') setPushLeadId(data.leadId ?? null);
+      else setActiveTab('quotes');
+    },
+  });
 
   useEffect(() => {
     AsyncStorage.getItem('sc_token').then(async token => {
@@ -53,6 +68,7 @@ export default function Index() {
   }, []);
 
   const logout = async () => {
+    await unregisterPush(); // needs the auth token, so before removing it
     await AsyncStorage.removeItem('sc_token');
     setAppState(null);
     setActiveTab('search');
@@ -96,15 +112,30 @@ export default function Index() {
     <DashboardScreen
       onViewLead={(id) => {}}
       onLogout={logout}
+      openLeadId={pushLeadId}
+      onLeadOpened={() => setPushLeadId(null)}
+      refreshKey={pushTick}
     />
   );
 
-  // Customer tab layout
+  return <CustomerTabs user={user} activeTab={activeTab} setActiveTab={setActiveTab} logout={logout} refreshKey={pushTick} />;
+}
+
+/** Customer tab layout. Separate so unread-count polling only runs for signed-in customers. */
+function CustomerTabs({ user, activeTab, setActiveTab, logout, refreshKey }: {
+  user: any; activeTab: Tab; setActiveTab: (t: Tab) => void; logout: () => void; refreshKey: number;
+}) {
+  const { unread, refresh } = useUnreadCount();
+  useEffect(() => { refresh(); }, [activeTab, refreshKey]);
+  // Back from any other tab returns to Search; from Search it closes the app.
+  useHardwareBack(() => (activeTab !== 'search' ? setActiveTab('search') : false));
+
   const tabs: { key: Tab; label: string; icon: string }[] = [
     { key: 'search', label: 'Search', icon: 'search' },
     { key: 'request', label: 'Request', icon: 'plus-circle' },
     { key: 'quotes', label: 'My Quotes', icon: 'file-text-o' },
     { key: 'saved', label: 'Saved', icon: 'heart' },
+    { key: 'alerts', label: 'Alerts', icon: 'bell' },
     { key: 'profile', label: 'Account', icon: 'user' },
   ];
 
@@ -121,6 +152,7 @@ export default function Index() {
         {activeTab === 'profile' && <ProfileScreen user={user} onLogout={logout} />}
         {activeTab === 'quotes' && <MyQuotesScreen onViewBusiness={(slug) => {}} />}
         {activeTab === 'saved' && <SavedScreen />}
+        {activeTab === 'alerts' && <NotificationsScreen onOpen={() => { refresh(); setActiveTab('quotes'); }} />}
       </View>
 
       <View style={s.tabBar}>
@@ -129,11 +161,14 @@ export default function Index() {
             key={tab.key}
             style={s.tabItem}
             onPress={() => setActiveTab(tab.key)}>
-            <FontAwesome
-              name={tab.icon as any}
-              size={20}
-              color={activeTab === tab.key ? '#1A56F0' : '#9CA3AF'}
-            />
+            <View>
+              <FontAwesome
+                name={tab.icon as any}
+                size={20}
+                color={activeTab === tab.key ? '#1A56F0' : '#9CA3AF'}
+              />
+              {tab.key === 'alerts' && <UnreadBadge count={unread} />}
+            </View>
             <Text style={[s.tabLabel, activeTab === tab.key && s.tabLabelActive]}>
               {tab.label}
             </Text>
